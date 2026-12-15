@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#102a56">
+<title>Aayushtechstore | Mobile & Electronics</title>
+<style>
+:root{--navy:#102a56;--navy2:#183d78;--ink:#172033;--muted:#687386;--line:#e5eaf2;--bg:#f6f8fc}
+*{box-sizing:border-box}body{margin:0;font-family:Arial,Helvetica,sans-serif;color:var(--ink);background:white}
+header{background:white;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.top{max-width:1150px;margin:auto;padding:14px 18px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-weight:800;font-size:20px;color:var(--navy);letter-spacing:.2px}.brand span{color:#4977bd}
+nav{display:flex;gap:16px;align-items:center}nav a{color:var(--ink);text-decoration:none;font-size:14px;font-weight:600}
+button,.btn{border:0;border-radius:9px;padding:11px 15px;background:var(--navy);color:white;font-weight:700;cursor:pointer}
+button:hover,.btn:hover{background:var(--navy2)}.outline{background:white;color:var(--navy);border:1px solid var(--navy)}
+.hero{background:linear-gradient(120deg,#102a56,#214b87);color:white;padding:54px 20px}
+.hero-inner{max-width:1150px;margin:auto;display:flex;align-items:center;justify-content:space-between;gap:30px}
+.hero h1{font-size:clamp(30px,5vw,48px);margin:0 0 12px}.hero p{color:#e2eaf7;max-width:560px;line-height:1.6}
+.hero .btn{background:white;color:var(--navy);display:inline-block;text-decoration:none;margin-top:10px}
+.wrap{max-width:1150px;margin:auto;padding:30px 18px}
+.section-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+h2{color:var(--navy);margin:0}.muted{color:var(--muted);font-size:14px}
+.toolbar{display:flex;gap:10px;margin:18px 0;flex-wrap:wrap}.toolbar input{flex:1;min-width:180px}
+input,textarea,select{width:100%;padding:12px;border:1px solid #d8dfeb;border-radius:8px;font:inherit;background:white}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.product{border:1px solid var(--line);border-radius:13px;overflow:hidden;background:white;display:flex;flex-direction:column}
+.product img{width:100%;height:165px;object-fit:cover;background:#edf1f7}
+.product-body{padding:13px;display:flex;flex-direction:column;gap:8px;flex:1}
+.product h3{font-size:16px;margin:0}.price{font-weight:800;color:var(--navy);font-size:18px}
+.product small{color:var(--muted)}.product button{width:100%;margin-top:auto}
+.panel{border:1px solid var(--line);border-radius:12px;padding:18px;background:white;margin-bottom:18px}
+.two{display:grid;grid-template-columns:1.1fr .9fr;gap:20px}
+.cart-row{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+.cart-row strong{display:block}.qty{display:flex;align-items:center;gap:8px}.qty button{padding:5px 10px}
+.total{display:flex;justify-content:space-between;font-size:19px;font-weight:800;color:var(--navy);padding:16px 0}
+form{display:grid;gap:11px}label{font-size:13px;font-weight:700;color:#34415a}
+footer{background:#0c2145;color:#e6edf8;padding:25px 18px;text-align:center;margin-top:35px;font-size:13px}
+.hidden{display:none!important}.admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.note{background:#fff8e7;border:1px solid #f1d99b;color:#624b13;padding:12px;border-radius:9px;font-size:13px;line-height:1.5}
+@media(max-width:850px){.grid{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}
+@media(max-width:520px){.top{flex-wrap:wrap}.brand{font-size:18px}nav{width:100%;justify-content:space-between;gap:8px}nav a{font-size:12px}.hero{padding:38px 18px}.grid{gap:10px}.product img{height:125px}.product-body{padding:10px}.product h3{font-size:14px}.admin-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><div class="top">
+  <div class="brand">AAYUSH<span>TECH</span>STORE</div>
+  <nav><a href="#home">Home</a><a href="#products">Products</a><a href="#cart">Cart (<span id="cartCount">0</span>)</a><a href="#admin">Admin</a></nav>
+</div></header>
+
+<section class="hero" id="home"><div class="hero-inner">
+  <div><h1>Tech made simple.</h1><p>Explore mobile accessories and everyday electronics at Aayushtechstore. Browse products, add to cart and place your order.</p><a class="btn" href="#products">Shop products</a></div>
+  <div style="font-size:78px" aria-hidden="true">📱</div>
+</div></section>
+
+<main class="wrap">
+<section id="products">
+  <div class="section-head"><div><h2>Electronics & Accessories</h2><div class="muted">Browse our featured products</div></div></div>
+  <div class="toolbar"><input id="search" placeholder="Search products..." oninput="renderProducts()"><select id="category" onchange="renderProducts()" style="max-width:190px"><option value="">All categories</option><option>Accessories</option><option>Audio</option><option>Mobile</option><option>Electronics</option></select></div>
+  <div class="grid" id="productGrid"></div>
+</section>
+
+<section id="cart" class="wrap" style="padding-left:0;padding-right:0">
+  <div class="section-head"><div><h2>Your Cart & Checkout</h2><div class="muted">Review items and submit your order</div></div></div>
+  <div class="two">
+    <div class="panel"><h3 style="margin-top:0">Cart items</h3><div id="cartItems" class="muted">Your cart is empty.</div><div class="total"><span>Total</span><span id="cartTotal">₹0</span></div><button class="outline" onclick="clearCart()">Clear cart</button></div>
+    <div class="panel"><h3 style="margin-top:0">Customer details</h3>
+      <form id="checkoutForm">
+        <div><label for="customerName">Full name</label><input id="customerName" required placeholder="Your name"></div>
+        <div><label for="customerPhone">Mobile number</label><input id="customerPhone" required inputmode="tel" pattern="[0-9+ -]{10,15}" placeholder="10-digit mobile number"></div>
+        <div><label for="customerAddress">Delivery address</label><textarea id="customerAddress" required rows="3" placeholder="House no., area, city, PIN code"></textarea></div>
+        <div><label for="payment">Payment preference</label><select id="payment"><option>Cash on Delivery (confirm availability)</option><option>UPI / Bank transfer (arrange with store)</option></select></div>
+        <button type="submit">Place order on WhatsApp</button>
+      </form>
+      <p class="muted">Your order details will be prepared in WhatsApp. The store must confirm stock, delivery and payment.</p>
+    </div>
+  </div>
+</section>
+
+<section id="admin">
+  <div class="section-head"><div><h2>Store Admin</h2><div class="muted">Add or remove products on this device</div></div></div>
+  <div class="note">Demo admin only: this panel has no secure login. Products added here are saved only in this browser/device, not shared with customers on other phones. Do not use this as a production admin system.</div>
+  <div class="panel" style="margin-top:14px">
+    <h3 style="margin-top:0">Add a product</h3>
+    <form id="productForm">
+      <div class="admin-grid">
+        <div><label>Product name</label><input id="pName" required placeholder="e.g. Wireless earbuds"></div>
+        <div><label>Price (₹)</label><input id="pPrice" type="number" min="1" required placeholder="999"></div>
+        <div><label>Category</label><select id="pCategory"><option>Accessories</option><option>Audio</option><option>Mobile</option><option>Electronics</option></select></div>
+        <div><label>Image URL (optional)</label><input id="pImage" type="url" placeholder="https://..."></div>
+      </div>
+      <button type="submit">Add product</button>
+    </form>
+    <div id="adminProducts" style="margin-top:15px"></div>
+  </div>
+</section>
+</main>
+<footer>© <span id="year"></span> Aayushtechstore · Mobile & Electronics</footer>
+
+<script>
+// IMPORTANT: Replace this with your store WhatsApp number including country code.
+// Example for India: 919876543210 (no + sign, spaces or dashes).
+const STORE_WHATSAPP = "91XXXXXXXXXX";
+
+const starterProducts = [
+ {id:1,name:"Wireless Earbuds",price:899,category:"Audio",image:"https://images.unsplash.com/photo-1606220945770-b5b6c2c55bf1?w=700"},
+ {id:2,name:"Fast Charging Cable",price:249,category:"Accessories",image:"https://images.unsplash.com/photo-1583863788434-e58a36330cf0?w=700"},
+ {id:3,name:"Power Bank",price:1199,category:"Electronics",image:"https://images.unsplash.com/photo-1609091839311-d5365f9ff1c5?w=700"},
+ {id:4,name:"Phone Stand",price:299,category:"Accessories",image:"https://images.unsplash.com/photo-1523206489230-c012c64b2b48?w=700"}
+];
+let products = JSON.parse(localStorage.getItem("ats_products") || "null") || starterProducts;
+let cart = JSON.parse(localStorage.getItem("ats_cart") || "{}");
+const money = n => "₹" + Number(n).toLocaleString("en-IN");
+function save(){localStorage.setItem("ats_products",JSON.stringify(products));localStorage.setItem("ats_cart",JSON.stringify(cart));}
+function renderProducts(){
+ const q=document.getElementById("search").value.toLowerCase(),cat=document.getElementById("category").value;
+ const list=products.filter(p=>(p.name.toLowerCase().includes(q)||p.category.toLowerCase().includes(q))&&(!cat||p.category===cat));
+ document.getElementById("productGrid").innerHTML=list.length?list.map(p=>`<article class="product"><img src="${escapeAttr(p.image||'')}" alt="${escapeAttr(p.name)}" onerror="this.src='https://placehold.co/600x400/eaf0f8/102a56?text=Product'"><div class="product-body"><small>${escapeHtml(p.category)}</small><h3>${escapeHtml(p.name)}</h3><div class="price">${money(p.price)}</div><button onclick="addToCart(${p.id})">Add to cart</button></div></article>`).join(""):"<p class='muted'>No products found.</p>";
+}
+function addToCart(id){cart[id]=(cart[id]||0)+1;save();renderCart();}
+function changeQty(id,d){cart[id]=(cart[id]||0)+d;if(cart[id]<=0)delete cart[id];save();renderCart();}
+function clearCart(){cart={};save();renderCart();}
+function renderCart(){
+ let entries=Object.entries(cart).map(([id,qty])=>({p:products.find(x=>x.id===Number(id)),qty})).filter(x=>x.p);
+ let count=entries.reduce((s,x)=>s+x.qty,0),total=entries.reduce((s,x)=>s+x.p.price*x.qty,0);
+ document.getElementById("cartCount").textContent=count;document.getElementById("cartTotal").textContent=money(total);
+ document.getElementById("cartItems").innerHTML=entries.length?entries.map(({p,qty})=>`<div class="cart-row"><div><strong>${escapeHtml(p.name)}</strong><span class="muted">${money(p.price)} each</span></div><div class="qty"><button class="outline" onclick="changeQty(${p.id},-1)">−</button>${qty}<button class="outline" onclick="changeQty(${p.id},1)">+</button></div></div>`).join(""):"Your cart is empty.";
+}
+function renderAdmin(){document.getElementById("adminProducts").innerHTML="<h4>Current products</h4>"+products.map(p=>`<div class="cart-row"><span>${escapeHtml(p.name)} — ${money(p.price)}</span><button class="outline" onclick="removeProduct(${p.id})">Remove</button></div>`).join("");}
+function removeProduct(id){products=products.filter(p=>p.id!==id);delete cart[id];save();renderAll();}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function escapeAttr(s){return escapeHtml(s);}
+document.getElementById("productForm").addEventListener("submit",e=>{
+ e.preventDefault();products.push({id:Date.now(),name:document.getElementById("pName").value.trim(),price:Number(document.getElementById("pPrice").value),category:document.getElementById("pCategory").value,image:document.getElementById("pImage").value.trim()});
+ save();e.target.reset();renderAll();alert("Product added in this browser.");
+});
+document.getElementById("checkoutForm").addEventListener("submit",e=>{
+ e.preventDefault();
+ const entries=Object.entries(cart).map(([id,qty])=>({p:products.find(x=>x.id===Number(id)),qty})).filter(x=>x.p);
+ if(!entries.length){alert("Please add a product to your cart first.");return;}
+ if(STORE_WHATSAPP.includes("X")){alert("First add your store WhatsApp number in the website file (STORE_WHATSAPP).");return;}
+ const name=document.getElementById("customerName").value.trim(),phone=document.getElementById("customerPhone").value.trim(),address=document.getElementById("customerAddress").value.trim(),payment=document.getElementById("payment").value;
+ const total=entries.reduce((s,x)=>s+x.p.price*x.qty,0);
+ const lines=entries.map(x=>`• ${x.p.name} x ${x.qty} = ${money(x.p.price*x.qty)}`).join("\n");
+ const message=`New order - Aayushtechstore\n\nCustomer: ${name}\nPhone: ${phone}\nAddress: ${address}\n\nItems:\n${lines}\n\nTotal: ${money(total)}\nPayment preference: ${payment}\n\nPlease confirm availability and delivery.`;
+ window.open(`https://wa.me/${STORE_WHATSAPP}?text=${encodeURIComponent(message)}`,"_blank");
+});
+function renderAll(){renderProducts();renderCart();renderAdmin();}
+document.getElementById("year").textContent=new Date().getFullYear();renderAll();
+</script>
+</body></html>
