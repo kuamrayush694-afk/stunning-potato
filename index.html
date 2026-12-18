@@ -149,3 +149,427 @@ function renderAll(){renderProducts();renderCart();renderAdmin();}
 document.getElementById("year").textContent=new Date().getFullYear();renderAll();
 </script>
 </body></html>
+const SUPABASE_URL = "https://ujcqbswgdohcsbmqhgpl.supabase.co";
+const SUPABASE_KEY = "sb_publishable_z7r7aUqfcZiWNThubkuNyw_ulsZvap4";
+
+const STORE_WHATSAPP = "91XXXXXXXXXX";
+
+let products = [];
+let cart = JSON.parse(localStorage.getItem("ats_cart") || "{}");
+
+const money = n => "₹" + Number(n).toLocaleString("en-IN");
+
+function escapeHtml(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;",
+    '"':"&quot;", "'":"&#39;"
+  }[c]));
+}
+
+async function loadProducts() {
+  const grid = document.getElementById("productGrid");
+  grid.innerHTML = "Loading products...";
+
+  try {
+    const response = await fetch(
+      SUPABASE_URL +
+      "/rest/v1/products?select=id,name,description,price,category,image_url,stock,is_active&is_active=eq.true&order=created_at.desc",
+      {
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: "Bearer " + SUPABASE_KEY
+        }
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error(await response.text());
+    }
+
+    products = await response.json();
+    renderAll();
+
+  } catch (error) {
+    grid.innerHTML = "Products load nahi hue. Data API aur RLS settings check karo.";
+    console.error(error);
+  }
+}
+
+function renderProducts() {
+  const q = document.getElementById("search").value.toLowerCase();
+  const cat = document.getElementById("category").value;
+
+  const list = products.filter(p =>
+    (
+      (p.name || "").toLowerCase().includes(q) ||
+      (p.category || "").toLowerCase().includes(q) ||
+      (p.description || "").toLowerCase().includes(q)
+    ) && (!cat || p.category === cat)
+  );
+
+  document.getElementById("productGrid").innerHTML =
+    list.length ? list.map(p => `
+      <article class="product">
+        <img src="${escapeHtml(p.image_url || "")}"
+          alt="${escapeHtml(p.name)}"
+          onerror="this.style.display='none'">
+
+        <div class="product-body">
+          <small>${escapeHtml(p.category)}</small>
+          <h3>${escapeHtml(p.name)}</h3>
+          <p>${escapeHtml(p.description || "")}</p>
+          <div class="price">${money(p.price)}</div>
+          <small>Stock: ${Number(p.stock || 0)}</small>
+          <button onclick="addToCart(${Number(p.id)})"
+            ${Number(p.stock) <= 0 ? "disabled" : ""}>
+            ${Number(p.stock) <= 0 ? "Out of stock" : "Add to cart"}
+          </button>
+        </div>
+      </article>
+    `).join("") : "<p>No products found.</p>";
+}
+
+function saveCart() {
+  localStorage.setItem("ats_cart", JSON.stringify(cart));
+}
+
+function addToCart(id) {
+  const p = products.find(x => Number(x.id) === id);
+  if (!p || Number(p.stock) <= 0) return;
+
+  if ((cart[id] || 0) >= Number(p.stock)) {
+    alert("Available stock limit reached.");
+    return;
+  }
+
+  cart[id] = (cart[id] || 0) + 1;
+  saveCart();
+  renderCart();
+}
+
+function changeQty(id, d) {
+  const p = products.find(x => Number(x.id) === id);
+  cart[id] = (cart[id] || 0) + d;
+
+  if (cart[id] <= 0) delete cart[id];
+  else if (p && cart[id] > Number(p.stock)) {
+    cart[id] = Number(p.stock);
+    alert("Available stock limit reached.");
+  }
+
+  saveCart();
+  renderCart();
+}
+
+function clearCart() {
+  cart = {};
+  saveCart();
+  renderCart();
+}
+
+function renderCart() {
+  const entries = Object.entries(cart)
+    .map(([id, qty]) => ({
+      p: products.find(x => Number(x.id) === Number(id)),
+      qty
+    }))
+    .filter(x => x.p);
+
+  const count = entries.reduce((s, x) => s + x.qty, 0);
+  const total = entries.reduce((s, x) => s + x.p.price * x.qty, 0);
+
+  document.getElementById("cartCount").textContent = count;
+  document.getElementById("cartTotal").textContent = money(total);
+
+  document.getElementById("cartItems").innerHTML =
+    entries.length ? entries.map(({p, qty}) => `
+      <div class="cart-row">
+        <div>
+          <strong>${escapeHtml(p.name)}</strong>
+          <span class="muted">${money(p.price)} each</span>
+        </div>
+        <div class="qty">
+          <button class="outline" onclick="changeQty(${Number(p.id)},-1)">−</button>
+          ${qty}
+          <button class="outline" onclick="changeQty(${Number(p.id)},1)">+</button>
+        </div>
+      </div>
+    `).join("") : "Your cart is empty.";
+}
+
+function renderAdmin() {
+  document.getElementById("adminProducts").innerHTML =
+    "<h4>Products from Supabase</h4>" +
+    products.map(p => `
+      <div class="cart-row">
+        ${escapeHtml(p.name)} — ${money(p.price)}
+      </div>
+    `).join("");
+}
+
+function renderAll() {
+  renderProducts();
+  renderCart();
+  renderAdmin();
+}
+
+document.getElementById("search").addEventListener("input", renderProducts);
+document.getElementById("category").addEventListener("change", renderProducts);
+
+document.getElementById("checkoutForm").addEventListener("submit", e => {
+  e.preventDefault();
+
+  const entries = Object.entries(cart)
+    .map(([id, qty]) => ({
+      p: products.find(x => Number(x.id) === Number(id)),
+      qty
+    }))
+    .filter(x => x.p);
+
+  if (!entries.length) {
+    alert("Please add products first.");
+    return;
+  }
+
+  if (STORE_WHATSAPP.includes("X")) {
+    alert("Add your store WhatsApp number in the code first.");
+    return;
+  }
+
+  const name = document.getElementById("customerName").value;
+  const phone = document.getElementById("customerPhone").value;
+  const address = document.getElementById("customerAddress").value;
+  const payment = document.getElementById("payment").value;
+
+  const total = entries.reduce((s,x) => s + x.p.price*x.qty, 0);
+
+  const lines = entries.map(x =>
+    `${x.p.name} x ${x.qty} = ${money(x.p.price*x.qty)}`
+  ).join("\n");
+
+  const message =
+    `New order - Aayushtechstore\nCustomer: ${name}\nPhone: ${phone}\nAddress: ${address}\nItems:\n${lines}\nTotal: ${money(total)}\nPayment: ${payment}`;
+
+  window.open(
+    "https://wa.me/" + STORE_WHATSAPP +
+    "?text=" + encodeURIComponent(message),
+    "_blank"
+  );
+});
+
+document.getElementById("year").textContent =
+  new Date().getFullYear();
+
+loadProducts();
+const SUPABASE_URL = "https://ujcqbswgdohcsbmqhgpl.supabase.co";
+const SUPABASE_KEY = "sb_publishable_z7r7aUqfcZiWNThubkuNyw_ulsZvap4";
+
+const STORE_WHATSAPP = "91+8607194879";
+
+let products = [];
+let cart = JSON.parse(localStorage.getItem("ats_cart") || "{}");
+
+const money = n => "₹" + Number(n).toLocaleString("en-IN");
+
+function escapeHtml(s) {
+  return String(s ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;", "<":"&lt;", ">":"&gt;",
+    '"':"&quot;", "'":"&#39;"
+  }[c]));
+}
+
+async function loadProducts() {
+  const grid = document.getElementById("productGrid");
+  grid.innerHTML = "Loading products...";
+
+  try {
+    const response = await fetch(
+      SUPABASE_URL +
+      "/rest/v1/products?select=id,name,description,price,category,image_url,stock,is_active&is_active=eq.true&order=created_at.desc",
+      {
+        headers: {
+          apikey: SUPABASE_KEY,
+          Authorization: "Bearer " + SUPABASE_KEY
+        }
+      }
+    );
+
+    if (!response.ok) {
+      throw new Error(await response.text());
+    }
+
+    products = await response.json();
+    renderAll();
+
+  } catch (error) {
+    grid.innerHTML = "Products load nahi hue. Data API aur RLS settings check karo.";
+    console.error(error);
+  }
+}
+
+function renderProducts() {
+  const q = document.getElementById("search").value.toLowerCase();
+  const cat = document.getElementById("category").value;
+
+  const list = products.filter(p =>
+    (
+      (p.name || "").toLowerCase().includes(q) ||
+      (p.category || "").toLowerCase().includes(q) ||
+      (p.description || "").toLowerCase().includes(q)
+    ) && (!cat || p.category === cat)
+  );
+
+  document.getElementById("productGrid").innerHTML =
+    list.length ? list.map(p => `
+      <article class="product">
+        <img src="${escapeHtml(p.image_url || "")}"
+          alt="${escapeHtml(p.name)}"
+          onerror="this.style.display='none'">
+
+        <div class="product-body">
+          <small>${escapeHtml(p.category)}</small>
+          <h3>${escapeHtml(p.name)}</h3>
+          <p>${escapeHtml(p.description || "")}</p>
+          <div class="price">${money(p.price)}</div>
+          <small>Stock: ${Number(p.stock || 0)}</small>
+          <button onclick="addToCart(${Number(p.id)})"
+            ${Number(p.stock) <= 0 ? "disabled" : ""}>
+            ${Number(p.stock) <= 0 ? "Out of stock" : "Add to cart"}
+          </button>
+        </div>
+      </article>
+    `).join("") : "<p>No products found.</p>";
+}
+
+function saveCart() {
+  localStorage.setItem("ats_cart", JSON.stringify(cart));
+}
+
+function addToCart(id) {
+  const p = products.find(x => Number(x.id) === id);
+  if (!p || Number(p.stock) <= 0) return;
+
+  if ((cart[id] || 0) >= Number(p.stock)) {
+    alert("Available stock limit reached.");
+    return;
+  }
+
+  cart[id] = (cart[id] || 0) + 1;
+  saveCart();
+  renderCart();
+}
+
+function changeQty(id, d) {
+  const p = products.find(x => Number(x.id) === id);
+  cart[id] = (cart[id] || 0) + d;
+
+  if (cart[id] <= 0) delete cart[id];
+  else if (p && cart[id] > Number(p.stock)) {
+    cart[id] = Number(p.stock);
+    alert("Available stock limit reached.");
+  }
+
+  saveCart();
+  renderCart();
+}
+
+function clearCart() {
+  cart = {};
+  saveCart();
+  renderCart();
+}
+
+function renderCart() {
+  const entries = Object.entries(cart)
+    .map(([id, qty]) => ({
+      p: products.find(x => Number(x.id) === Number(id)),
+      qty
+    }))
+    .filter(x => x.p);
+
+  const count = entries.reduce((s, x) => s + x.qty, 0);
+  const total = entries.reduce((s, x) => s + x.p.price * x.qty, 0);
+
+  document.getElementById("cartCount").textContent = count;
+  document.getElementById("cartTotal").textContent = money(total);
+
+  document.getElementById("cartItems").innerHTML =
+    entries.length ? entries.map(({p, qty}) => `
+      <div class="cart-row">
+        <div>
+          <strong>${escapeHtml(p.name)}</strong>
+          <span class="muted">${money(p.price)} each</span>
+        </div>
+        <div class="qty">
+          <button class="outline" onclick="changeQty(${Number(p.id)},-1)">−</button>
+          ${qty}
+          <button class="outline" onclick="changeQty(${Number(p.id)},1)">+</button>
+        </div>
+      </div>
+    `).join("") : "Your cart is empty.";
+}
+
+function renderAdmin() {
+  document.getElementById("adminProducts").innerHTML =
+    "<h4>Products from Supabase</h4>" +
+    products.map(p => `
+      <div class="cart-row">
+        ${escapeHtml(p.name)} — ${money(p.price)}
+      </div>
+    `).join("");
+}
+
+function renderAll() {
+  renderProducts();
+  renderCart();
+  renderAdmin();
+}
+
+document.getElementById("search").addEventListener("input", renderProducts);
+document.getElementById("category").addEventListener("change", renderProducts);
+
+document.getElementById("checkoutForm").addEventListener("submit", e => {
+  e.preventDefault();
+
+  const entries = Object.entries(cart)
+    .map(([id, qty]) => ({
+      p: products.find(x => Number(x.id) === Number(id)),
+      qty
+    }))
+    .filter(x => x.p);
+
+  if (!entries.length) {
+    alert("Please add products first.");
+    return;
+  }
+
+  if (STORE_WHATSAPP.includes("X")) {
+    alert("Add your store WhatsApp number in the code first.");
+    return;
+  }
+
+  const name = document.getElementById("customerName").value;
+  const phone = document.getElementById("customerPhone").value;
+  const address = document.getElementById("customerAddress").value;
+  const payment = document.getElementById("payment").value;
+
+  const total = entries.reduce((s,x) => s + x.p.price*x.qty, 0);
+
+  const lines = entries.map(x =>
+    `${x.p.name} x ${x.qty} = ${money(x.p.price*x.qty)}`
+  ).join("\n");
+
+  const message =
+    `New order - Aayushtechstore\nCustomer: ${name}\nPhone: ${phone}\nAddress: ${address}\nItems:\n${lines}\nTotal: ${money(total)}\nPayment: ${payment}`;
+
+  window.open(
+    "https://wa.me/" + STORE_WHATSAPP +
+    "?text=" + encodeURIComponent(message),
+    "_blank"
+  );
+});
+
+document.getElementById("year").textContent =
+  new Date().getFullYear();
+
+loadProducts();
