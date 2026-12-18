@@ -321,4 +321,35 @@ document.querySelectorAll("[data-category-link]").forEach(link => link.addEventL
   document.getElementById("category").value = link.dataset.categoryLink;
   renderProducts();
 }));
-document.getElementById("clearCartButton").addEventListene
+document.getElementById("clearCartButton").addEventListene("click", clearCart);
+ document.getElementById("productGrid").addEventListener("click", e => {
+  const button = e.target.closest("[data-add-id]");
+  if (button) addToCart(button.dataset.addId);
+});
+document.getElementById("cartItems").addEventListener("click", e => {
+  const button = e.target.closest("[data-change-id]");
+  if (button) changeQty(button.dataset.changeId, Number(button.dataset.delta));
+});
+document.getElementById("checkoutForm").addEventListener("submit", e => {
+  e.preventDefault();
+  const entries = Object.entries(cart)
+    .map(([id,qty]) => ({product:products.find(p => String(p.id) === String(id)), qty:Number(qty)}))
+    .filter(item => item.product && item.qty > 0);
+  if (!entries.length) return alert("Please add a product to your cart first.");
+  if (!/^[0-9]{10,15}$/.test(STORE_WHATSAPP)) return alert("Store WhatsApp number is not configured correctly.");
+  const name = document.getElementById("customerName").value.trim();
+  const phone = document.getElementById("customerPhone").value.trim();
+  const address = document.getElementById("customerAddress").value.trim();
+  const payment = document.getElementById("payment").value;
+  const total = entries.reduce((sum,item) => sum + Number(item.product.price || 0) * item.qty, 0);
+  const lines = entries.map(item => `${item.product.name} x ${item.qty} = ${money(Number(item.product.price || 0) * item.qty)}`).join("\n");
+  const message = `New order - Aayushtechstore\n\nCustomer: ${name}\nPhone: ${phone}\nAddress: ${address}\n\nItems:\n${lines}\n\nTotal: ${money(total)}\nPayment preference: ${payment}\n\nPlease confirm availability and delivery.`;
+  const whatsappUrl = "https://wa.me/" + STORE_WHATSAPP + "?text=" + encodeURIComponent(message);
+  window.open(whatsappUrl, "_blank", "noopener");
+});
+document.getElementById("year").textContent = new Date().getFullYear();
+loadProducts();
+</script>
+</body>
+</html>
+
